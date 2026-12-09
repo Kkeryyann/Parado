@@ -2,7 +2,7 @@ const express = require('express'), http = require('http'), path = require('path
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-const MAX_PLAYERS = 8, START_DICE = 5;
+const MAX_PLAYERS = 15, START_DICE = 5;
 
 const app = express();
 const fs = require('fs');
@@ -95,10 +95,10 @@ function resolve(r, actor) {
 
   if (n < b.q) {
     loser = bidder;
-    txt = `${actor.name} crie DUDO ! Il y avait ${what} : ${bidder.name} perd un dé.`;
+    txt = `${actor.name} crie PARADO ! Il y avait ${what} : ${bidder.name} perd un dé.`;
   } else {
     loser = actor;
-    txt = `${actor.name} crie DUDO ! Il y avait ${what} : l'enchère tenait, ${actor.name} perd un dé.`;
+    txt = `${actor.name} crie PARADO ! Il y avait ${what} : l'enchère tenait, ${actor.name} perd un dé.`;
   }
 
   const reveal = {
