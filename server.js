@@ -3,6 +3,23 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 15, START_DICE = 5;
+const COLORS = [
+  '#e63946', // Rouge
+  '#3a86ff', // Bleu roi
+  '#2ec4b6', // Turquoise / Cyan
+  '#ff9f1c', // Orange
+  '#9b5de5', // Violet
+  '#06d6a0', // Vert menthe
+  '#f15bb5', // Rose vif
+  '#fee440', // Jaune
+  '#8ac926', // Vert lime
+  '#b56576', // Rose poudré / Corail
+  '#00bbf9', // Bleu ciel
+  '#a47148', // Marron
+  '#e0aaff', // Lavande
+  '#ff595e', // Corail rouge
+  '#6a4c93'  // Indigo
+];
 
 const app = express();
 const fs = require('fs');
@@ -36,7 +53,6 @@ function nextAlive(r, id) {
   return null;
 }
 
-// Les 1 sont uniquement des jokers et s'ajoutent au comptage de la face pariée (2 à 6)
 const countFace = (r, f) => {
   let n = 0;
   for (const p of alive(r)) {
@@ -53,7 +69,7 @@ function validBid(r, q, f) {
     return f === 1 ? 'Impossible de parier sur les 1 (jokers uniquement).' : 'Enchère invalide.';
   }
   const total = alive(r).reduce((s, p) => s + p.dice, 0);
-  if (q > total) return `Il n'y a que ${total} dés en jeu.`;
+  if (q > total) return 'Quantité impossible.';
   const b = r.bid;
   if (!b) return null;
   if (r.palifico) return f === b.f && q > b.q ? null : 'Palifico : même valeur, quantité plus haute.';
@@ -66,10 +82,14 @@ function validBid(r, q, f) {
 
 // ---------- état ----------
 function view(r, me) {
+  const isEliminated = r.phase !== 'lobby' && me.dice === 0;
   return {
     t: 'state', code: r.code, phase: r.phase, me: me.id, host: r.hostId, turn: r.turn,
     bid: r.bid, palifico: r.palifico, round: r.round, winner: r.winner,
-    players: r.players.map(p => ({ id: p.id, name: p.name, dice: p.dice, connected: p.connected })),
+    players: r.players.map(p => ({
+      id: p.id, name: p.name, dice: p.dice, connected: p.connected, color: p.color,
+      hand: isEliminated && p.dice > 0 ? p.hand : undefined
+    })),
     hand: me.hand, reveal: r.reveal, log: r.log, chat: r.chat,
   };
 }
@@ -90,35 +110,26 @@ function newRound(r, starterId) {
 
 function resolve(r, actor) {
   const b = r.bid, bidder = byId(r, b.by), n = countFace(r, b.f);
-  let loser = null, starter = actor, txt;
+  const loser = n < b.q ? bidder : actor;
   const what = `${n} × ${b.f} (jokers inclus)`;
-
-  if (n < b.q) {
-    loser = bidder;
-    txt = `${actor.name} crie PARADO ! Il y avait ${what} : ${bidder.name} perd un dé.`;
-  } else {
-    loser = actor;
-    txt = `${actor.name} crie PARADO ! Il y avait ${what} : l'enchère tenait, ${actor.name} perd un dé.`;
-  }
+  let txt = `PARADO ! ${loser.name} perd un dé · ${what}`;
 
   const reveal = {
     actor: actor.id,
     bid: b,
     count: n,
-    loser: loser ? loser.id : null,
+    loser: loser.id,
     hands: Object.fromEntries(r.players.map(p => [p.id, [...p.hand]]))
   };
 
-  if (loser) {
-    loser.dice--;
-    if (loser.dice === 0) txt += ` ${loser.name} est éliminé !`;
-    else if (loser.dice === 1 && !loser.palificoUsed && alive(r).length > 2) {
-      loser.palificoUsed = true;
-      r.nextPalifico = true;
-    }
-    starter = loser.dice > 0 ? loser : nextAlive(r, loser.id);
+  loser.dice--;
+  if (loser.dice === 0) txt += ` (${loser.name} est éliminé)`;
+  else if (loser.dice === 1 && !loser.palificoUsed && alive(r).length > 2) {
+    loser.palificoUsed = true;
+    r.nextPalifico = true;
   }
 
+  const starter = loser.dice > 0 ? loser : nextAlive(r, loser.id);
   reveal.text = txt;
   reveal.nextStarter = starter.id;
   r.reveal = reveal;
@@ -141,7 +152,7 @@ function handle(ws, m) {
   const err = msg => send(ws, { t: 'error', msg });
 
   if (m.t === 'create' || m.t === 'join') {
-    const name = String(m.name || '').trim().slice(0, 20);
+    const name = String(m.name || '').trim().slice(0, 18);
     if (!name) return err('Entre un pseudo.');
     let r, p;
     if (m.t === 'create') {
@@ -157,7 +168,9 @@ function handle(ws, m) {
       if (r.phase !== 'lobby') return err('La partie a déjà commencé.');
       if (r.players.length >= MAX_PLAYERS) return err(`Partie pleine (${MAX_PLAYERS} joueurs max).`);
       if (r.players.some(x => x.name.toLowerCase() === name.toLowerCase())) return err('Ce pseudo est déjà pris dans cette partie.');
-      p = { id: r.nid++, name, token: crypto.randomBytes(12).toString('hex'), dice: START_DICE, hand: [], connected: true, palificoUsed: false, ws: null };
+      const usedColors = new Set(r.players.map(x => x.color));
+      const color = COLORS.find(c => !usedColors.has(c)) || COLORS[(r.nid - 1) % COLORS.length];
+      p = { id: r.nid++, name, color, token: crypto.randomBytes(12).toString('hex'), dice: START_DICE, hand: [], connected: true, palificoUsed: false, ws: null };
       r.players.push(p);
       if (!r.hostId) r.hostId = p.id;
       log(r, `${name} rejoint la table.`);
@@ -176,7 +189,7 @@ function handle(ws, m) {
   switch (m.t) {
     case 'chat': {
       const text = String(m.text || '').trim().slice(0, 200); if (!text) return;
-      r.chat.push({ name: p.name, text }); if (r.chat.length > 80) r.chat.shift();
+      r.chat.push({ name: p.name, color: p.color, text }); if (r.chat.length > 80) r.chat.shift();
       return broadcast(r);
     }
     case 'start': {
@@ -196,13 +209,12 @@ function handle(ws, m) {
       r.turn = nextAlive(r, p.id).id;
       return broadcast(r);
     }
-    case 'dudo': {
+    case 'parado': {
       if (r.phase !== 'playing' || r.turn !== p.id || !r.bid) return;
       return resolve(r, p);
     }
     case 'next_round': {
       if (r.phase !== 'reveal' || !r.reveal) return;
-      // Seul le joueur à qui c'est le tour (ou l'hôte en secours si le joueur est déconnecté) peut lancer la suite
       const starter = byId(r, r.reveal.nextStarter);
       const canAdvance = p.id === r.reveal.nextStarter || (isHost && starter && !starter.connected);
       if (!canAdvance) return;
@@ -253,4 +265,4 @@ wss.on('connection', ws => {
 setInterval(() => wss.clients.forEach(c => c.ping()), 25000);
 setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.touched > 3 * 3600e3) rooms.delete(k); }, 600e3);
 
-server.listen(PORT, () => console.log('Perudo sur le port ' + PORT));
+server.listen(PORT, () => console.log('Parado sur le port ' + PORT));
