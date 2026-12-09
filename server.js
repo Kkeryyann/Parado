@@ -5,7 +5,12 @@ const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 8, START_DICE = 5, REVEAL_MS = 7000;
 
 const app = express();
-app.use(express.static(path.join(__dirname, 'public')));
+const fs = require('fs');
+const pub = path.join(__dirname, 'public');
+const indexFile = [path.join(pub, 'index.html'), path.join(__dirname, 'index.html')].find(f => fs.existsSync(f));
+if (!indexFile) console.error('ERREUR : index.html introuvable (attendu dans public/ ou à côté de server.js)');
+if (fs.existsSync(pub)) app.use(express.static(pub));
+app.get('/', (_, res) => indexFile ? res.sendFile(indexFile) : res.status(500).send('index.html manquant sur le serveur'));
 app.get('/health', (_, res) => res.send('ok'));
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
