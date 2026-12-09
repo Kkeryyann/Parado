@@ -20,14 +20,16 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff30;back
 .btn.red{background:var(--red);color:#fff}
 .btn.ghost{background:transparent;border:1px solid #ffffff40}
 .muted{color:var(--mut)}
+
 /* dés */
 .die{--s:40px;width:var(--s);height:var(--s);display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--s)*.13);background:linear-gradient(145deg,#fbf4de,#d9cdaa);border-radius:calc(var(--s)*.2);box-shadow:0 2px 0 #9a8c68,0 4px 8px #0006;vertical-align:middle}
 .die i{display:block;margin:12%;border-radius:50%}
 .die i.p{background:var(--ink)}
 .die.one i.p{background:var(--red)}
 .die.back{background:linear-gradient(145deg,#6b3d22,var(--leather));box-shadow:0 1px 0 #2a160a}
-.die.dim{opacity:.35}
-.die.hit{outline:3px solid var(--gold);outline-offset:1px}
+.die.dim{opacity:.25;filter:grayscale(.7)}
+.die.hit{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 12px #e3a72f99}
+
 /* accueil */
 #home{max-width:440px;margin:7vh auto;padding:20px;display:grid;gap:14px}
 #home h1{font-size:3.6rem;letter-spacing:.02em;text-align:center}
@@ -35,6 +37,7 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff30;back
 .hero .die:nth-child(odd){transform:rotate(-7deg)}.hero .die:nth-child(even){transform:rotate(6deg) translateY(4px)}
 #home label{display:grid;gap:6px;font-size:.9rem;color:var(--mut)}
 .row{display:flex;gap:8px}
+
 /* jeu */
 .layout{display:grid;grid-template-columns:1fr 320px;gap:16px;max-width:1100px;margin:0 auto;padding:16px}
 @media(max-width:860px){.layout{grid-template-columns:1fr}}
@@ -58,23 +61,31 @@ header.top h2{font-size:1.7rem;margin-right:auto}
 .actions{display:grid;gap:12px}
 .stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-size:1.8rem;font-family:Palatino,Georgia,serif}
 .stepper button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff40;background:#0005;font-size:1.4rem}
-.faces{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.fb{padding:6px;border-radius:10px;border:2px solid transparent;background:#0004}
-.fb.on{border-color:var(--gold)}
-.three{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.faces{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.fb{padding:8px;border-radius:12px;border:2px solid transparent;background:#0004}
+.fb.on{border-color:var(--gold);background:#e3a72f18}
 .btn small{display:block;font-weight:400;opacity:.85}
-.reveal h3{margin-bottom:10px}
-.rh{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}
-.rh span{min-width:90px;font-weight:600}
-.bar{height:5px;border-radius:3px;background:#0005;margin-top:12px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--gold);animation:fill 7s linear forwards}
-@keyframes fill{from{width:0}to{width:100%}}
+
+/* reveal amélioré */
+.reveal{border-color:var(--gold);background:rgba(0,0,0,.38)}
+.reveal-head{text-align:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12)}
+.reveal-head h3{font-size:1.35rem;color:var(--gold);margin-bottom:6px}
+.reveal-summary{display:inline-flex;align-items:center;gap:8px;background:#0006;padding:6px 14px;border-radius:999px;font-weight:600}
+.reveal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:14px}
+.r-card{background:#0005;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;display:grid;gap:8px}
+.r-card.loser{border-color:var(--red);background:#c8432a18}
+.r-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.r-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-badge{font-size:.8rem;padding:2px 8px;border-radius:999px;background:#ffffff18;font-weight:700;white-space:nowrap}
+.r-badge.ok{background:var(--gold);color:var(--ink)}
+.r-dice{display:flex;gap:8px;flex-wrap:wrap}
+.reveal-foot{text-align:center;padding-top:4px}
+
 .win{text-align:center}.win h3{font-size:2rem;margin:6px 0 12px}
 aside{display:grid;gap:14px;align-content:start}
 .feed{height:190px;overflow:auto;font-size:.9rem;display:grid;gap:5px;align-content:start}
 .feed p{margin:0}.feed b{color:var(--gold)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--red);padding:10px 16px;border-radius:10px;z-index:9;max-width:90vw}
-@media(prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
 </style>
 </head>
 <body>
@@ -117,7 +128,6 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const die = (v, cls = '', s = 40) => `<span class="die ${v === 1 ? 'one' : ''} ${cls}" style="--s:${s}px">${Array.from({length:9},(_,i)=>`<i${PIPS[v].includes(i)?' class="p"':''}></i>`).join('')}</span>`;
 const back = s => `<span class="die back" style="--s:${s}px"></span>`;
-const fname = f => f === 1 ? 'Pacos' : f;
 
 let ws, S = null, sel = {q:1,f:2}, lastKey = '', myName = '', leaving = false, lastMain = '', lastLog = '', lastChat = '';
 let saved = null; try { saved = JSON.parse(localStorage.getItem('perudo')); } catch {}
@@ -142,15 +152,13 @@ function connect(onopen){
   ws.onclose = () => { if(!leaving && S){ toast('Connexion perdue, reconnexion…'); setTimeout(()=>connect(resume),1500); } };
 }
 
-// ---------- règles (miroir du serveur, pour activer/désactiver le bouton) ----------
+// ---------- règles (miroir du serveur) ----------
 function okBid(q,f){
   const total=S.players.reduce((s,p)=>s+p.dice,0), b=S.bid;
-  if(q<1||q>total) return false;
-  if(!b) return !(f===1&&!S.palifico);
+  if(q<1||q>total||f<2||f>6) return false;
+  if(!b) return true;
   if(S.palifico) return f===b.f&&q>b.q;
   if(f===b.f) return q>b.q;
-  if(f===1) return q>=Math.ceil(b.q/2);
-  if(b.f===1) return q>=b.q*2+1;
   return f>b.f ? q>=b.q : q>b.q;
 }
 
@@ -177,32 +185,66 @@ function render(){
     ${isHost?`<button class="btn gold" data-act="start" ${S.players.length<2?'disabled':''}>Lancer la partie</button>`:'<p class="muted" style="margin:0">En attente du lancement par l’hôte (★)…</p>'}</div>`;
   } else {
     const total=S.players.reduce((s,p)=>s+p.dice,0);
-    h=`<div class="card">${seats}</div>
-    <div class="card bidbox">${S.bid?`<div class="bid"><b>${S.bid.q}</b> × ${die(S.bid.f,'',52)}<small>par ${esc(nameOf(S.bid.by))}</small></div>`
-      :`<div class="bid" style="font-size:1.5rem">Pas encore d’enchère</div>`}
-      <p class="muted" style="margin:6px 0 0">${total} dés en jeu · manche ${S.round}</p>
-      ${S.palifico?'<span class="pal">PALIFICO : Pacos non jokers, même valeur obligatoire</span>':''}</div>`;
-    if(S.hand.length) h+=`<div class="card"><p class="muted" style="margin:0 0 6px;text-align:center">Tes dés (secrets)</p><div class="hand">${S.hand.map(v=>die(v,'',54)).join('')}</div></div>`;
+    h=`<div class="card">${seats}</div>`;
+
+    if(S.phase==='playing'){
+      h+=`<div class="card bidbox">${S.bid?`<div class="bid"><b>${S.bid.q}</b> × ${die(S.bid.f,'',52)}<small>par ${esc(nameOf(S.bid.by))}</small></div>`
+        :`<div class="bid" style="font-size:1.5rem">Pas encore d’enchère</div>`}
+        <p class="muted" style="margin:6px 0 0">${total} dés en jeu · manche ${S.round} · les 1 sont jokers</p>
+        ${S.palifico?'<span class="pal">PALIFICO : même face obligatoire</span>':''}</div>`;
+    }
+
+    if(S.hand.length && S.phase==='playing'){
+      h+=`<div class="card"><p class="muted" style="margin:0 0 6px;text-align:center">Tes dés (secrets)</p><div class="hand">${S.hand.map(v=>die(v,'',54)).join('')}</div></div>`;
+    }
 
     if(S.phase==='playing'){
       const dis=myTurn?'':'disabled';
       h+=`<div class="card actions">
         <p style="margin:0;text-align:center;font-weight:600">${myTurn?'À toi de jouer !':'Au tour de '+esc(nameOf(S.turn))+'…'}</p>
         <div class="stepper"><button data-act="qm" ${dis} aria-label="Moins">−</button><b>${sel.q}</b><button data-act="qp" ${dis} aria-label="Plus">+</button></div>
-        <div class="faces">${[1,2,3,4,5,6].map(f=>`<button class="fb ${sel.f===f?'on':''}" data-act="face" data-f="${f}" ${dis} aria-label="Face ${fname(f)}">${die(f,'',30)}</button>`).join('')}</div>
-        <button class="btn gold" data-act="bid" ${myTurn&&okBid(sel.q,sel.f)?'':'disabled'}>Enchérir : ${sel.q} × ${fname(sel.f)}</button>
-        <div class="three">
-          <button class="btn red" data-act="dudo" ${myTurn&&S.bid?'':'disabled'}>Dudo !<small>l’enchère est trop haute</small></button>
-          <button class="btn" data-act="calza" ${myTurn&&S.bid?'':'disabled'}>Calza<small>c’est pile ce nombre</small></button>
-        </div></div>`;
+        <div class="faces">${[2,3,4,5,6].map(f=>`<button class="fb ${sel.f===f?'on':''}" data-act="face" data-f="${f}" ${dis} aria-label="Face ${f}">${die(f,'',34)}</button>`).join('')}</div>
+        <button class="btn gold" data-act="bid" ${myTurn&&okBid(sel.q,sel.f)?'':'disabled'}>Enchérir : ${sel.q} × ${sel.f}</button>
+        <button class="btn red" data-act="dudo" ${myTurn&&S.bid?'':'disabled'}>Dudo !<small>l’enchère est trop haute</small></button>
+      </div>`;
     }
+
     if(S.reveal){
-      const R=S.reveal, hit=v=>v===R.bid.f||(v===1&&!R.palifico&&R.bid.f!==1);
-      h+=`<div class="card reveal"><h3>${esc(R.text)}</h3>
-        <p class="muted" style="margin:0 0 6px">Enchère : ${R.bid.q} × ${fname(R.bid.f)} · trouvés : ${R.count}</p>
-        ${S.players.filter(p=>(R.hands[p.id]||[]).length).map(p=>`<div class="rh"><span>${esc(p.name)}</span>${R.hands[p.id].map(v=>die(v,hit(v)?'hit':'dim',30)).join('')}</div>`).join('')}
-        ${S.phase==='reveal'?'<div class="bar"><i></i></div>':''}</div>`;
+      const R=S.reveal;
+      const hit = v => v===R.bid.f || v===1;
+      const starterPlayer = S.players.find(p => p.id === R.nextStarter);
+      const canNext = R.nextStarter === S.me || (isHost && starterPlayer && !starterPlayer.connected);
+
+      h+=`<div class="card reveal">
+        <div class="reveal-head">
+          <h3>${esc(R.text)}</h3>
+          <div class="reveal-summary">
+            <span>Pari : ${R.bid.q} ×</span> ${die(R.bid.f,'',26)}
+            <span>· Total trouvé : <b>${R.count}</b> (1 inclus)</span>
+          </div>
+        </div>
+        <div class="reveal-grid">
+          ${S.players.filter(p=>(R.hands[p.id]||[]).length).map(p=>{
+            const diceList = R.hands[p.id];
+            const hits = diceList.filter(hit).length;
+            const isLoser = R.loser === p.id;
+            return `<div class="r-card ${isLoser?'loser':''}">
+              <div class="r-card-top">
+                <span class="r-name">${esc(p.name)}${isLoser?' (-1 dé)':''}</span>
+                <span class="r-badge ${hits>0?'ok':''}">${hits} valide${hits>1?'s':''}</span>
+              </div>
+              <div class="r-dice">${diceList.map(v=>die(v,hit(v)?'hit':'dim',42)).join('')}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        ${S.phase==='reveal'?`<div class="reveal-foot">
+          ${canNext
+            ? `<button class="btn gold" data-act="next_round" style="min-width:220px">Manche suivante →</button>`
+            : `<p class="muted" style="margin:0">En attente de <b>${esc(nameOf(R.nextStarter))}</b> pour lancer la manche suivante…</p>`}
+        </div>`:''}
+      </div>`;
     }
+
     if(S.phase==='ended'){
       h+=`<div class="card win"><p style="margin:0" class="muted">Fin de partie</p><h3>🏆 ${esc(nameOf(S.winner))} gagne !</h3>
         ${isHost?'<button class="btn gold" data-act="restart">Rejouer</button>':'<p class="muted">L’hôte peut relancer une partie.</p>'}</div>`;
@@ -224,7 +266,7 @@ $('#main').addEventListener('click', e=>{
   else if(a==='face') sel.f=+b.dataset.f;
   else if(a==='bid') send({t:'bid',q:sel.q,f:sel.f});
   else if(a==='dudo') send({t:'dudo'});
-  else if(a==='calza') send({t:'calza'});
+  else if(a==='next_round') send({t:'next_round'});
   else if(a==='start') send({t:'start'});
   else if(a==='restart') send({t:'restart'});
   else if(a==='kick'){ const p=S.players.find(x=>x.id==b.dataset.id); if(p&&confirm('Retirer '+p.name+' de la partie ?')) send({t:'kick',id:+b.dataset.id}); }
