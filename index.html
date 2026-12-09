@@ -25,7 +25,8 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff30;back
 .die{--s:40px;width:var(--s);height:var(--s);display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--s)*.13);background:linear-gradient(145deg,#fbf4de,#d9cdaa);border-radius:calc(var(--s)*.2);box-shadow:0 2px 0 #9a8c68,0 4px 8px #0006;vertical-align:middle}
 .die i{display:block;margin:12%;border-radius:50%}
 .die i.p{background:var(--ink)}
-.die.one i.p{background:var(--red)}
+.die.one{display:inline-flex;align-items:center;justify-content:center;padding:calc(var(--s)*.12)}
+.die.one svg{width:100%;height:100%;display:block}
 .die.back{background:linear-gradient(145deg,#6b3d22,var(--leather));box-shadow:0 1px 0 #2a160a}
 .die.dim{opacity:.25;filter:grayscale(.7)}
 .die.hit{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 12px #e3a72f99}
@@ -57,7 +58,13 @@ header.top h2{font-size:1.7rem;margin-right:auto}
 .bid{display:flex;align-items:center;justify-content:center;gap:12px;font-family:Palatino,Georgia,serif;font-size:2.6rem}
 .bid small{font:.95rem system-ui;color:var(--mut)}
 .pal{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:8px;background:var(--red);font-weight:700}
+
+/* main du joueur & bouton oeil */
+.hand-head{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
+.eye-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:1px solid #ffffff25;background:#0005;color:var(--txt);padding:0}
+.eye-btn:hover{border-color:var(--gold);color:var(--gold)}
 .hand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:6px 0}
+
 .actions{display:grid;gap:12px}
 .stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-size:1.8rem;font-family:Palatino,Georgia,serif}
 .stepper button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff40;background:#0005;font-size:1.4rem}
@@ -125,11 +132,28 @@ aside{display:grid;gap:14px;align-content:start}
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-const die = (v, cls = '', s = 40) => `<span class="die ${v === 1 ? 'one' : ''} ${cls}" style="--s:${s}px">${Array.from({length:9},(_,i)=>`<i${PIPS[v].includes(i)?' class="p"':''}></i>`).join('')}</span>`;
+
+// SVG Pélican (Paco) pour la face 1
+const PELICAN_SVG = `<svg viewBox="0 0 36 36" aria-label="Pélican (Joker)">
+  <circle cx="14" cy="9.5" r="5" fill="#2b1a10"/>
+  <circle cx="15" cy="8.5" r="1.3" fill="#fbf4de"/>
+  <path d="M18.5 7.5 L33 10.5 L30.5 13 L18 11.5 Z" fill="#e3a72f"/>
+  <path d="M18 11.5 L30.5 13 Q26 20 17.5 15.5 Z" fill="#c8432a"/>
+  <path d="M12.5 13 C8.5 17 7.5 23 11 28 L20.5 28 C21 21 17 17 15.5 13 Z" fill="#2b1a10"/>
+  <path d="M12 28 L10 31.5 M17.5 28 L19.5 31.5" stroke="#e3a72f" stroke-width="2.2" stroke-linecap="round"/>
+</svg>`;
+
+const EYE_OPEN = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_OFF = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+const PIPS = {2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const die = (v, cls = '', s = 40) => v === 1
+  ? `<span class="die one ${cls}" style="--s:${s}px" title="Pélican (Joker)">${PELICAN_SVG}</span>`
+  : `<span class="die ${cls}" style="--s:${s}px">${Array.from({length:9},(_,i)=>`<i${PIPS[v].includes(i)?' class="p"':''}></i>`).join('')}</span>`;
 const back = s => `<span class="die back" style="--s:${s}px"></span>`;
 
 let ws, S = null, sel = {q:1,f:2}, lastKey = '', myName = '', leaving = false, lastMain = '', lastLog = '', lastChat = '';
+let hideHand = false;
 let saved = null; try { saved = JSON.parse(localStorage.getItem('perudo')); } catch {}
 const urlRoom = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 
@@ -190,12 +214,20 @@ function render(){
     if(S.phase==='playing'){
       h+=`<div class="card bidbox">${S.bid?`<div class="bid"><b>${S.bid.q}</b> × ${die(S.bid.f,'',52)}<small>par ${esc(nameOf(S.bid.by))}</small></div>`
         :`<div class="bid" style="font-size:1.5rem">Pas encore d’enchère</div>`}
-        <p class="muted" style="margin:6px 0 0">${total} dés en jeu · manche ${S.round} · les 1 sont jokers</p>
+        <p class="muted" style="margin:6px 0 0">${total} dés en jeu · manche ${S.round} · les pélicans sont jokers</p>
         ${S.palifico?'<span class="pal">PALIFICO : même face obligatoire</span>':''}</div>`;
     }
 
     if(S.hand.length && S.phase==='playing'){
-      h+=`<div class="card"><p class="muted" style="margin:0 0 6px;text-align:center">Tes dés (secrets)</p><div class="hand">${S.hand.map(v=>die(v,'',54)).join('')}</div></div>`;
+      h+=`<div class="card">
+        <div class="hand-head">
+          <span class="muted">Tes dés (${hideHand?'cachés':'secrets'})</span>
+          <button class="eye-btn" data-act="toggle_eye" title="${hideHand?'Afficher mes dés':'Cacher mes dés'}" aria-label="${hideHand?'Afficher mes dés':'Cacher mes dés'}">
+            ${hideHand ? EYE_OFF : EYE_OPEN}
+          </button>
+        </div>
+        <div class="hand">${hideHand ? Array(S.hand.length).fill(back(54)).join('') : S.hand.map(v=>die(v,'',54)).join('')}</div>
+      </div>`;
     }
 
     if(S.phase==='playing'){
@@ -220,7 +252,7 @@ function render(){
           <h3>${esc(R.text)}</h3>
           <div class="reveal-summary">
             <span>Pari : ${R.bid.q} ×</span> ${die(R.bid.f,'',26)}
-            <span>· Total trouvé : <b>${R.count}</b> (1 inclus)</span>
+            <span>· Total trouvé : <b>${R.count}</b> (pélicans inclus)</span>
           </div>
         </div>
         <div class="reveal-grid">
@@ -264,13 +296,14 @@ $('#main').addEventListener('click', e=>{
   if(a==='qm') sel.q=Math.max(1,sel.q-1);
   else if(a==='qp') sel.q=Math.min(total,sel.q+1);
   else if(a==='face') sel.f=+b.dataset.f;
+  else if(a==='toggle_eye') hideHand=!hideHand;
   else if(a==='bid') send({t:'bid',q:sel.q,f:sel.f});
   else if(a==='dudo') send({t:'dudo'});
   else if(a==='next_round') send({t:'next_round'});
   else if(a==='start') send({t:'start'});
   else if(a==='restart') send({t:'restart'});
   else if(a==='kick'){ const p=S.players.find(x=>x.id==b.dataset.id); if(p&&confirm('Retirer '+p.name+' de la partie ?')) send({t:'kick',id:+b.dataset.id}); }
-  if(['qm','qp','face'].includes(a)){ lastMain=''; render(); }
+  if(['qm','qp','face','toggle_eye'].includes(a)){ lastMain=''; render(); }
 });
 $('#chatForm').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#chatIn').value.trim(); if(v){ send({t:'chat',text:v}); $('#chatIn').value=''; } });
 $('#btnCopy').onclick=()=>{ navigator.clipboard.writeText(location.origin+'/?room='+S.code).then(()=>toast('Lien copié !')).catch(()=>toast('Copie impossible : sélectionne le lien dans le salon.')); };
