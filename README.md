@@ -1,6 +1,6 @@
 # Parano 🎲
 
-Jeu de bluff en ligne, inspiré du Perudo (dé du menteur). Se joue à plusieurs, dans le navigateur, avec un simple lien d'invitation.
+Jeu de bluff en ligne, inspiré du Dudo (dé du menteur). Se joue à plusieurs, dans le navigateur, avec un simple lien d'invitation.
 
 ## Jouer
 
