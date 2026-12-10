@@ -82,6 +82,7 @@ header.top h2{font-size:1.7rem}
 .info-pop h4{margin:0 0 8px;font-size:.95rem;color:var(--gold);border-bottom:1px solid #ffffff18;padding-bottom:6px}
 .feed{max-height:240px;overflow:auto;font-size:.86rem;display:grid;gap:5px;align-content:start;word-break:break-word}
 .feed p{margin:0}
+.feed p.manche{color:#fff;background:var(--red,#c8432a);padding:4px 8px;border-radius:6px;font-weight:700;margin-top:6px}
 
 /* LAYOUT CÔTE À CÔTE : TABLE À GAUCHE, JEU & DÉS À DROITE */
 .split-board{
@@ -535,7 +536,7 @@ function render(){
   const fullBoard = `<div class="split-board">${leftCol}<div class="col-right">${rightHtml}</div></div>`;
   if(fullBoard !== lastPlay){ $('#viewPlay').innerHTML = fullBoard; lastPlay = fullBoard; }
 
-  const lg = S.log.map(t=>`<p>${esc(t)}</p>`).join('') || '<p class="muted">Aucun événement.</p>';
+  const lg = S.log.map(t=>`<p${/^Manche \d+/.test(t)?' class="manche"':''}>${esc(t)}</p>`).join('') || '<p class="muted">Aucun événement.</p>';
   if(lg !== lastLog){ $('#log').innerHTML = lg; $('#log').scrollTop = 1e6; lastLog = lg; }
 }
 
