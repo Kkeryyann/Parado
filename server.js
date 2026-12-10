@@ -81,7 +81,7 @@ function view(r, me) {
   const canSeeAll = r.phase !== 'lobby' && (me.spectator || me.dice === 0);
   return {
     t: 'state', code: r.code, phase: r.phase, me: me.id, host: r.hostId, turn: r.turn,
-    bid: r.bid, palifico: r.palifico, round: r.round, winner: r.winner,
+    bid: r.bid, palifico: r.palifico, round: r.round, winner: r.winner, startDice: r.startDice,
     players: r.players.map(p => ({
       id: p.id, name: p.name, dice: p.dice, connected: p.connected, color: p.color, spectator: !!p.spectator,
       hand: canSeeAll && !p.spectator && p.dice > 0 ? p.hand : undefined
@@ -153,7 +153,7 @@ function handle(ws, m) {
     let r, p;
     if (m.t === 'create') {
       r = { code: newCode(), players: [], phase: 'lobby', log: [], round: 0, nid: 1, bid: null,
-        reveal: null, hostId: null, winner: null, palifico: false, touched: Date.now() };
+        reveal: null, hostId: null, winner: null, palifico: false, startDice: START_DICE, touched: Date.now() };
       rooms.set(r.code, r);
     } else {
       r = rooms.get(String(m.code || '').toUpperCase().trim());
@@ -170,7 +170,7 @@ function handle(ws, m) {
       p = {
         id: r.nid++, name, color, spectator: asSpectator,
         token: crypto.randomBytes(12).toString('hex'),
-        dice: asSpectator ? 0 : START_DICE,
+        dice: asSpectator ? 0 : r.startDice,
         hand: [], connected: true, palificoUsed: false, ws: null
       };
       r.players.push(p);
@@ -190,10 +190,18 @@ function handle(ws, m) {
   const isHost = r.hostId === p.id;
 
   switch (m.t) {
+    case 'set_dice': {
+      if (!isHost || r.phase !== 'lobby') return;
+      const n = Math.max(1, Math.min(START_DICE, Math.floor(Number(m.n)) || START_DICE));
+      r.startDice = n;
+      for (const x of r.players) x.dice = x.spectator ? 0 : n;
+      log(r, `Dés au départ : ${n}.`);
+      return broadcast(r);
+    }
     case 'toggle_spectator': {
       if (r.phase !== 'lobby') return;
       p.spectator = !p.spectator;
-      p.dice = p.spectator ? 0 : START_DICE;
+      p.dice = p.spectator ? 0 : r.startDice;
       log(r, p.spectator ? `${p.name} passe en spectateur.` : `${p.name} rejoint les joueurs.`);
       // Transférer l'hôte à un joueur actif si possible
       if (p.spectator && isHost) {
@@ -207,7 +215,7 @@ function handle(ws, m) {
       const gamers = activeParticipants(r);
       if (gamers.length < 2) return err('Il faut au moins 2 joueurs (hors spectateurs).');
       for (const x of r.players) {
-        x.dice = x.spectator ? 0 : START_DICE;
+        x.dice = x.spectator ? 0 : r.startDice;
         x.palificoUsed = false;
       }
       r.round = 0; r.winner = null; r.nextPalifico = false;
@@ -251,7 +259,7 @@ function handle(ws, m) {
     case 'restart': {
       if (!isHost || r.phase !== 'ended') return;
       r.players = r.players.filter(x => x.connected);
-      for (const x of r.players) { x.dice = x.spectator ? 0 : START_DICE; x.hand = []; x.palificoUsed = false; }
+      for (const x of r.players) { x.dice = x.spectator ? 0 : r.startDice; x.hand = []; x.palificoUsed = false; }
       r.phase = 'lobby'; r.reveal = null; r.winner = null; r.bid = null; r.turn = null; r.round = 0;
       if (!byId(r, r.hostId)) r.hostId = r.players[0].id;
       log(r, 'Nouvelle partie, retour au salon.');

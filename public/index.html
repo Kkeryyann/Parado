@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parado</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='7' fill='%23f1e8cf'/%3E%3Ccircle cx='14' cy='9.5' r='5' fill='%232b1a10'/%3E%3Ccircle cx='15' cy='8.5' r='1.3' fill='%23fbf4de'/%3E%3Cpath d='M18.5 7.5 L33 10.5 L30.5 13 L18 11.5 Z' fill='%23e3a72f'/%3E%3Cpath d='M18 11.5 L30.5 13 Q26 20 17.5 15.5 Z' fill='%23c8432a'/%3E%3Cpath d='M12.5 13 C8.5 17 7.5 23 11 28 L20.5 28 C21 21 17 17 15.5 13 Z' fill='%232b1a10'/%3E%3Cpath d='M12 28 L10 31.5 M17.5 28 L19.5 31.5' stroke='%23e3a72f' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--felt:#1b5e4b;--felt2:#09221f;--leather:#4a2a18;--bone:#f1e8cf;--ink:#2b1a10;--gold:#e3a72f;--red:#c8432a;--txt:#f4ecd6;--mut:#a9c0b5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--txt);font:16px/1.45 system-ui,sans-serif;background:radial-gradient(ellipse at 50% 0,#17514a,var(--felt2) 70%) fixed;overflow-x:hidden}
+h1,h2,h3{font-family:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;margin:0;font-weight:700}
+button{font:inherit;cursor:pointer;color:inherit}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type="text"], input:not([type]){width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff30;background:#06201d;color:var(--txt);font:inherit;min-width:0}
+.card{background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;min-width:0}
+.btn{padding:11px 16px;border-radius:10px;border:0;background:#1d5a52;font-weight:600}
+.btn.gold{background:var(--gold);color:var(--ink)}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;border:1px solid #ffffff40;padding:7px 12px;font-size:.9rem}
+.muted{color:var(--mut)}
+
+/* dés & animations */
+.die{--s:40px;width:var(--s);height:var(--s);display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--s)*.13);background:linear-gradient(145deg,#fbf4de,#d9cdaa);border-radius:calc(var(--s)*.2);box-shadow:0 2px 0 #9a8c68,0 4px 8px #0006;vertical-align:middle;flex-shrink:0;transition:opacity .2s, transform .2s, box-shadow .2s}
+.die i{display:block;margin:12%;border-radius:50%}
+.die i.p{background:var(--ink)}
+.die.one{display:inline-flex;align-items:center;justify-content:center;padding:calc(var(--s)*.12)}
+.die.one svg{width:100%;height:100%;display:block}
+.die.back{background:linear-gradient(145deg,#6b3d22,var(--leather));box-shadow:0 1px 0 #2a160a}
+.die.dim{opacity:.25;filter:grayscale(.7)}
+.die.hit{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 14px #e3a72faa;transform:translateY(-2px)}
+
+@keyframes diceRoll {
+  0%   { transform: translateY(-22px) rotate(-28deg) scale(.65); opacity: 0; }
+  45%  { transform: translateY(4px) rotate(14deg) scale(1.06); opacity: 1; }
+  70%  { transform: translateY(-4px) rotate(-6deg) scale(.98); }
+  100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+}
+.die.roll{animation: diceRoll .55s cubic-bezier(.22,1,.36,1) both}
+.die.roll:nth-child(2){animation-delay:.05s}
+.die.roll:nth-child(3){animation-delay:.1s}
+.die.roll:nth-child(4){animation-delay:.15s}
+.die.roll:nth-child(5){animation-delay:.2s}
+
+/* accueil */
+#home{max-width:440px;margin:6vh auto;padding:20px;display:grid;gap:14px}
+#home h1{font-size:3.6rem;letter-spacing:.02em;text-align:center}
+.hero{display:flex;justify-content:center;gap:8px;margin:4px 0 8px}
+.hero .die:nth-child(odd){transform:rotate(-7deg)}.hero .die:nth-child(even){transform:rotate(6deg) translateY(4px)}
+#home label.fld{display:grid;gap:6px;font-size:.9rem;color:var(--mut)}
+.row{display:flex;gap:8px}
+.check-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#0004;border:1px solid #ffffff15;cursor:pointer;font-size:.92rem}
+.check-row input{width:18px;height:18px;accent-color:var(--gold);margin:0;cursor:pointer}
+
+/* header & onglets */
+header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1280px;margin:0 auto;padding:12px 16px 8px}
+header.top h2{font-size:1.7rem}
+.tabs{display:flex;gap:6px;background:#0005;padding:4px;border-radius:10px;border:1px solid #ffffff15;margin-right:auto}
+.tab{padding:6px 14px;border-radius:7px;border:0;background:transparent;font-weight:600;font-size:.92rem;color:var(--mut)}
+.tab.on{background:var(--gold);color:var(--ink)}
+.chip{padding:6px 12px;border-radius:999px;background:#0006;border:1px solid #ffffff25;font-weight:700;letter-spacing:.12em}
+
+/* infobulle journal (i) */
+.info-wrap{position:relative;display:inline-flex;align-items:center}
+.info-btn{
+  width:34px;height:34px;border-radius:50%;border:1px solid #ffffff45;
+  background:#0006;color:var(--gold);font-family:Georgia,serif;font-weight:700;font-style:italic;font-size:1.1rem;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+}
+.info-btn:hover,.info-wrap:focus-within .info-btn{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.info-pop{
+  position:absolute;top:calc(100% + 10px);right:0;width:320px;max-width:88vw;
+  background:#0c2824;border:1.5px solid var(--gold);border-radius:12px;padding:12px;
+  box-shadow:0 14px 34px #000b;z-index:30;
+  opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .16s, transform .16s, visibility .16s;
+}
+.info-wrap:hover .info-pop,
+.info-wrap:focus-within .info-pop,
+.info-wrap.open .info-pop{opacity:1;visibility:visible;transform:translateY(0)}
+.info-pop h4{margin:0 0 8px;font-size:.95rem;color:var(--gold);border-bottom:1px solid #ffffff18;padding-bottom:6px}
+.feed{max-height:240px;overflow:auto;font-size:.86rem;display:grid;gap:5px;align-content:start;word-break:break-word}
+.feed p{margin:0}
+.dicepick{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dicepick button{width:40px;height:40px;border-radius:10px;border:2px solid #ffffff30;background:#0004;font-weight:700}
+.dicepick button.on{border-color:var(--gold);background:var(--gold);color:var(--ink)}
+.feed p.manche{color:#fff;background:var(--red,#c8432a);padding:4px 8px;border-radius:6px;font-weight:700;margin-top:6px}
+
+/* LAYOUT CÔTE À CÔTE : TABLE À GAUCHE, JEU & DÉS À DROITE */
+.split-board{
+  display:grid;
+  grid-template-columns:minmax(0, 1.15fr) minmax(340px, 0.85fr);
+  gap:18px;
+  max-width:1280px;
+  margin:0 auto;
+  padding:8px 16px 24px;
+  align-items:start;
+}
+@media(max-width:920px){
+  .split-board{grid-template-columns:1fr}
+}
+.col-left, .col-right{display:grid;gap:14px;min-width:0}
+
+/* TABLE RONDE EN CERCLE */
+.arena{position:relative;width:100%;max-width:600px;aspect-ratio:1/1;margin:0 auto;user-select:none}
+.table-felt{
+  position:absolute;inset:15%;border-radius:50%;
+  background:radial-gradient(circle at 50% 42%, #23785f 0%, #144d3c 72%, #0d362a 100%);
+  border:11px solid #4d2e19;
+  box-shadow:inset 0 0 0 3px #7a4b2a, inset 0 12px 30px #0008, 0 14px 32px #0008;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:16px;text-align:center;gap:6px;
+}
+.table-center-bid{display:flex;align-items:center;justify-content:center;gap:10px;font-family:Palatino,Georgia,serif;font-size:clamp(1.7rem,3.4vw,2.5rem);font-weight:700}
+.table-by{font-size:.84rem;color:var(--txt);background:#0006;padding:3px 10px;border-radius:999px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.table-sub{font-size:.82rem;color:var(--mut)}
+.pal{display:inline-block;padding:3px 9px;border-radius:8px;background:var(--red);font-size:.75rem;font-weight:700}
+
+/* SIÈGE AUTOUR DE LA TABLE (sans dés en dessous) */
+.seat-node{
+  position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);
+  width:clamp(84px, 14vw, 128px);
+  display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2;
+}
+.seat-node.out{opacity:.48}
+.avatar{
+  position:relative;width:42px;height:42px;border-radius:50%;
+  background:var(--c);color:#fff;font-weight:800;font-size:1.05rem;
+  display:flex;align-items:center;justify-content:center;
+  border:3px solid #132824;box-shadow:0 4px 10px #0008;
+  text-shadow:0 1px 2px #0009;transition:transform .2s, box-shadow .2s;
+}
+.seat-node.turn .avatar{
+  border-color:var(--gold);transform:scale(1.12);
+  box-shadow:0 0 0 3px #e3a72f55, 0 0 20px var(--gold);
+}
+.dot{position:absolute;bottom:-1px;right:-1px;width:11px;height:11px;border-radius:50%;background:#c8432a;border:2px solid #132824}
+.dot.on{background:#5fd08a}
+.x{position:absolute;top:-6px;right:-8px;width:22px;height:22px;border-radius:50%;border:1px solid #ffffff30;background:#1a1a1a;color:#fff;font-size:.8rem;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+
+.seat-pill{
+  width:100%;background:rgba(10,24,22,.92);border:1.5px solid var(--c);
+  border-radius:999px;padding:3px 8px;text-align:center;box-shadow:0 4px 10px #0006;
+  min-width:0;
+}
+.seat-node.turn .seat-pill{border-color:var(--gold);background:#1b2c25}
+.seat-nm{
+  font-size:.78rem;font-weight:700;color:#fff;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;
+}
+.seat-tag{font-size:.66rem;color:var(--mut);display:block;line-height:1.1}
+
+@media(max-width:520px){
+  .arena{aspect-ratio:1/1.06}
+  .table-felt{inset:16%}
+  .avatar{width:34px;height:34px;font-size:.9rem}
+  .seat-nm{font-size:.7rem}
+}
+
+/* main du joueur & bouton oeil */
+.hand-head{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
+.eye-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:1px solid #ffffff25;background:#0005;color:var(--txt);padding:0}
+.eye-btn:hover{border-color:var(--gold);color:var(--gold)}
+.hand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:6px 0}
+
+/* mode spectateur (dés visibles + surbrillance du pari en cours) */
+.spec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.spec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px}
+.spec-card{background:#0005;border-radius:10px;padding:10px;border-left:4px solid var(--c);min-width:0}
+.spec-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+.spec-nm{font-weight:700;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spec-cnt{font-size:.75rem;padding:1px 7px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:700;flex-shrink:0}
+
+/* contrôles d'enchère */
+.actions{display:grid;gap:12px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-size:1.8rem;font-family:Palatino,Georgia,serif}
+.stepper button{width:44px;height:44px;border-radius:50%;border:1px solid #ffffff40;background:#0005;font-size:1.4rem}
+.faces{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.fb{padding:8px;border-radius:12px;border:2px solid transparent;background:#0004}
+.fb.on{border-color:var(--gold);background:#e3a72f18}
+.btn small{display:block;font-weight:400;opacity:.85}
+
+/* reveal */
+.reveal{border-color:var(--gold);background:rgba(0,0,0,.38)}
+.reveal-head{text-align:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.12)}
+.reveal-head h3{font-size:1.25rem;color:var(--gold);margin-bottom:8px;word-break:break-word}
+.reveal-summary{display:inline-flex;align-items:center;gap:8px;background:#0006;padding:6px 14px;border-radius:999px;font-weight:600;flex-wrap:wrap;justify-content:center}
+.reveal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;margin-bottom:14px}
+.r-card{background:#0005;border:1px solid rgba(255,255,255,.1);border-left:4px solid var(--c);border-radius:12px;padding:12px;display:grid;gap:8px;min-width:0}
+.r-card.loser{border-color:var(--red);background:#c8432a18}
+.r-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.r-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.r-badge{font-size:.78rem;padding:2px 8px;border-radius:999px;background:#ffffff18;font-weight:700;white-space:nowrap;flex-shrink:0}
+.r-badge.ok{background:var(--gold);color:var(--ink)}
+.r-dice{display:flex;gap:7px;flex-wrap:wrap}
+.reveal-foot{text-align:center;padding-top:4px}
+
+/* page règles */
+.rules-box{max-width:820px;margin:8px auto 32px;padding:0 16px;display:grid;gap:14px}
+.rules-box h3{color:var(--gold);margin-bottom:6px;font-size:1.25rem}
+.rules-box ul{margin:0;padding-left:20px;display:grid;gap:6px}
+
+.win{text-align:center}.win h3{font-size:2rem;margin:6px 0 12px;word-break:break-word}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--red);padding:10px 16px;border-radius:10px;z-index:99;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<main id="home" hidden>
+  <h1>Parado</h1>
+  <div class="hero" id="hero"></div>
+  <div class="card" style="display:grid;gap:12px">
+    <label class="fld">Ton pseudo<input id="name" maxlength="18" autocomplete="nickname" placeholder="ex. Capitaine Paco"></label>
+    <label class="check-row"><input type="checkbox" id="asSpec"> Rejoindre uniquement en spectateur (sans jouer)</label>
+    <p id="invited" class="muted" hidden style="margin:0"></p>
+    <button class="btn gold" id="btnCreate">Créer une partie</button>
+    <label class="fld">Ou rejoins avec un code
+      <span class="row"><input id="code" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase"><button class="btn" id="btnJoin">Rejoindre</button></span>
+    </label>
+  </div>
+</main>
+
+<div id="game" hidden>
+  <header class="top">
+    <h2>Parado</h2>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="play" id="tabPlay">Table</button>
+      <button class="tab" data-tab="rules" id="tabRules">Règles</button>
+    </nav>
+    <span class="chip" id="roomcode"></span>
+    <div class="info-wrap" id="infoWrap">
+      <button class="info-btn" id="btnInfo" title="Journal de la partie" aria-label="Journal de la partie">i</button>
+      <div class="info-pop">
+        <h4>Journal de la partie</h4>
+        <div class="feed" id="log"></div>
+      </div>
+    </div>
+    <button class="btn ghost" id="btnCopy">Copier le lien</button>
+    <button class="btn ghost" id="btnLeave">Quitter</button>
+  </header>
+
+  <section id="viewPlay"></section>
+
+  <section id="viewRules" class="rules-box" hidden>
+    <div class="card">
+      <h3>But du jeu</h3>
+      <p style="margin:0">Chaque joueur démarre avec <b>5 dés</b> cachés sous son gobelet. À tour de rôle, les joueurs font des enchères sur le nombre total de dés d'une certaine valeur présents sur toute la table. Le dernier joueur à posséder au moins un dé remporte la partie.</p>
+    </div>
+    <div class="card">
+      <h3>Les Pélicans (face 1) = Jokers</h3>
+      <ul>
+        <li>Il est <b>interdit de parier</b> sur les Pélicans (face 1).</li>
+        <li>Lorsqu'on annonce <b>PARADO !</b>, tous les Pélicans présents sur la table comptent automatiquement comme des jokers qui s'ajoutent à la face pariée.</li>
+        <li><i>Exemple :</i> si l'enchère est de <b>7 × 4</b> et qu'on révèle <b>4 dés de 4</b> et <b>3 Pélicans</b>, le total est bien de <b>7</b> : l'enchère est réussie !</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Surenchérir</h3>
+      <p style="margin:0 0 8px">À ton tour, tu dois soit annoncer <b>Parado !</b>, soit proposer une enchère supérieure à la précédente :</p>
+      <ul>
+        <li><b>Même face :</b> augmenter la quantité (ex. passer de <i>3 × 4</i> à <i>4 × 4</i>).</li>
+        <li><b>Face supérieure :</b> garder la même quantité ou l'augmenter (ex. passer de <i>3 × 4</i> à <i>3 × 5</i> ou <i>3 × 6</i>).</li>
+        <li><b>Face inférieure :</b> obligatoirement augmenter la quantité (ex. passer de <i>3 × 5</i> à <i>4 × 2</i>).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Annoncer « Parado ! »</h3>
+      <ul>
+        <li>Si tu penses que l'enchère précédente est trop élevée par rapport aux dés réellement présents sur la table, clique sur <b>Parado !</b>.</li>
+        <li>Tous les dés sont révélés : s'il y a <b>moins</b> de dés que le pari annoncé, celui qui a fait le pari perd 1 dé. Sinon (s'il y en a autant ou plus), c'est toi qui perds 1 dé.</li>
+        <li>Le joueur qui vient de perdre un dé lance la manche suivante en cliquant sur <b>Manche suivante</b>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Manche Palifico</h3>
+      <p style="margin:0">Lorsqu'un joueur tombe à <b>1 seul dé</b> pour la première fois (et qu'il reste plus de 2 joueurs), la manche suivante est <b>Palifico</b> : tout le monde doit obligatoirement enchérir sur la <b>même valeur de face</b> que le premier joueur, en augmentant uniquement la quantité.</p>
+    </div>
+  </section>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const PELICAN_SVG = `<svg viewBox="0 0 36 36" aria-label="Pélican (Joker)">
+  <circle cx="14" cy="9.5" r="5" fill="#2b1a10"/>
+  <circle cx="15" cy="8.5" r="1.3" fill="#fbf4de"/>
+  <path d="M18.5 7.5 L33 10.5 L30.5 13 L18 11.5 Z" fill="#e3a72f"/>
+  <path d="M18 11.5 L30.5 13 Q26 20 17.5 15.5 Z" fill="#c8432a"/>
+  <path d="M12.5 13 C8.5 17 7.5 23 11 28 L20.5 28 C21 21 17 17 15.5 13 Z" fill="#2b1a10"/>
+  <path d="M12 28 L10 31.5 M17.5 28 L19.5 31.5" stroke="#e3a72f" stroke-width="2.2" stroke-linecap="round"/>
+</svg>`;
+
+const EYE_OPEN = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_OFF = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+const PIPS = {2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const die = (v, cls = '', s = 40) => v === 1
+  ? `<span class="die one ${cls}" style="--s:${s}px" title="Pélican (Joker)">${PELICAN_SVG}</span>`
+  : `<span class="die ${cls}" style="--s:${s}px">${Array.from({length:9},(_,i)=>`<i${PIPS[v].includes(i)?' class="p"':''}></i>`).join('')}</span>`;
+const back = s => `<span class="die back" style="--s:${s}px"></span>`;
+
+let ws, S = null, sel = {q:1,f:2}, lastKey = '', myName = '', leaving = false, lastPlay = '', lastLog = '';
+let hideHand = false, lastAnimatedRound = 0, activeTab = 'play';
+let saved = null; try { saved = JSON.parse(localStorage.getItem('parado')); } catch {}
+const urlRoom = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>t.hidden=true,3500); }
+function send(o){ if(ws && ws.readyState===1) ws.send(JSON.stringify(o)); }
+function go(msg){ if(ws && ws.readyState===1) send(msg); else connect(()=>send(msg)); }
+function showHome(){ $('#home').hidden=false; $('#game').hidden=true; }
+function resume(){ if(saved) send({t:'join',code:saved.code,token:saved.token,name:saved.name,spectator:saved.spectator}); }
+
+function connect(onopen){
+  ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+  ws.onopen = onopen;
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t==='joined'){ saved={code:m.code,token:m.token,name:myName}; localStorage.setItem('parado',JSON.stringify(saved)); history.replaceState(null,'','?room='+m.code); }
+    else if (m.t==='state'){ S=m; render(); }
+    else if (m.t==='error'){ toast(m.msg); if(!S){ localStorage.removeItem('parado'); saved=null; showHome(); } }
+    else if (m.t==='kicked'){ leaving=true; localStorage.removeItem('parado'); alert('Tu as été retiré de la partie.'); location.href='/'; }
+  };
+  ws.onclose = () => { if(!leaving && S){ toast('Connexion perdue, reconnexion…'); setTimeout(()=>connect(resume),1500); } };
+}
+
+function setTab(tab){
+  activeTab = tab;
+  $('#tabPlay').classList.toggle('on', tab === 'play');
+  $('#tabRules').classList.toggle('on', tab === 'rules');
+  $('#viewPlay').hidden = tab !== 'play';
+  $('#viewRules').hidden = tab !== 'rules';
+}
+$('#tabPlay').onclick = () => setTab('play');
+$('#tabRules').onclick = () => setTab('rules');
+$('#btnInfo').onclick = () => $('#infoWrap').classList.toggle('open');
+document.addEventListener('click', e => { if(!e.target.closest('#infoWrap')) $('#infoWrap').classList.remove('open'); });
+
+// ---------- règles ----------
+function okBid(q,f){
+  const b=S.bid;
+  if(q<1||f<2||f>6) return false;
+  if(!b) return true;
+  if(S.palifico) return f===b.f&&q>b.q;
+  if(f===b.f) return q>b.q;
+  return f>b.f ? q>=b.q : q>b.q;
+}
+
+// Table ronde en cercle (sans dés sous les pseudos)
+function renderTable(isHost){
+  const activePlayers = S.players.filter(p => !p.spectator);
+  const spectators = S.players.filter(p => p.spectator);
+  const list = activePlayers.length ? activePlayers : S.players;
+  const n = list.length;
+  const myIdx = Math.max(0, list.findIndex(p => p.id === S.me));
+  const ordered = list.map((_, k) => list[(myIdx + k) % n]);
+  const nameOf = id => { const p = S.players.find(x => x.id === id); return p ? p.name : '?'; };
+  const bidder = S.bid ? S.players.find(x => x.id === S.bid.by) : null;
+
+  let centerHtml = '';
+  if(S.phase === 'lobby'){
+    centerHtml = `<div style="font-family:Palatino,Georgia,serif;font-size:1.25rem;font-weight:700">Salon d’attente</div>
+      <div class="table-sub">${activePlayers.length} joueur${activePlayers.length>1?'s':''}${spectators.length ? ` · ${spectators.length} spectateur${spectators.length>1?'s':''}` : ''}</div>`;
+  } else if(S.bid){
+    centerHtml = `<div class="table-center-bid"><span>${S.bid.q}</span> × ${die(S.bid.f,'',44)}</div>
+      <div class="table-by" style="border:1px solid ${bidder?bidder.color:'#ffffff30'}">par <b style="color:${bidder?bidder.color:'inherit'}">${esc(nameOf(S.bid.by))}</b></div>
+      <div class="table-sub">Manche ${S.round}</div>
+      ${S.palifico?'<span class="pal">PALIFICO</span>':''}`;
+  } else {
+    centerHtml = `<div style="font-family:Palatino,Georgia,serif;font-size:1.15rem;font-weight:700">Manche ${S.round}</div>
+      <div class="table-sub">En attente du 1er pari…</div>
+      ${S.palifico?'<span class="pal">PALIFICO</span>':''}`;
+  }
+
+  const seatsHtml = ordered.map((p, i) => {
+    const angle = (Math.PI / 2) + (2 * Math.PI * i / n);
+    const radius = n > 10 ? 42 : 39;
+    const x = (50 + radius * Math.cos(angle)).toFixed(2);
+    const y = (50 + radius * Math.sin(angle)).toFixed(2);
+    const isTurn = S.turn === p.id && S.phase === 'playing';
+    const isOut = S.phase !== 'lobby' && !p.spectator && p.dice === 0;
+    const initials = esc(p.name.slice(0, 2).toUpperCase());
+
+    return `<div class="seat-node ${isTurn?'turn':''} ${isOut?'out':''}" style="--x:${x}%;--y:${y}%;--c:${p.color}">
+      <div class="avatar" title="${esc(p.name)}">
+        ${initials}
+        <span class="dot ${p.connected?'on':''}"></span>
+        ${isHost && p.id !== S.me ? `<button class="x" data-act="kick" data-id="${p.id}" title="Retirer ${esc(p.name)}">×</button>` : ''}
+      </div>
+      <div class="seat-pill">
+        <span class="seat-nm" title="${esc(p.name)}">${esc(p.name)}${p.id===S.host?' ★':''}</span>
+        ${isOut ? '<span class="seat-tag">éliminé</span>' : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const specBar = spectators.length
+    ? `<div style="text-align:center;font-size:.82rem;color:var(--mut);margin-top:4px">👁 Spectateurs : ${spectators.map(s => `<b style="color:${s.color}">${esc(s.name)}</b>`).join(', ')}</div>`
+    : '';
+
+  return `<div class="arena"><div class="table-felt">${centerHtml}</div>${seatsHtml}</div>${specBar}`;
+}
+
+// ---------- rendu ----------
+function render(){
+  $('#home').hidden=true; $('#game').hidden=false;
+  $('#roomcode').textContent=S.code;
+  const key=S.round+':'+(S.bid?S.bid.q+'-'+S.bid.f:'');
+  if(key!==lastKey){ lastKey=key; sel=S.bid?{q:S.bid.q+1,f:S.bid.f}:{q:1,f:2}; }
+
+  let shouldRoll = false;
+  if(S.phase === 'playing' && S.round !== lastAnimatedRound){
+    lastAnimatedRound = S.round;
+    shouldRoll = true;
+  }
+
+  const isHost=S.host===S.me, myTurn=S.phase==='playing'&&S.turn===S.me;
+  const mePlayer=S.players.find(x=>x.id===S.me);
+  const isSpecView = mePlayer && (mePlayer.spectator || mePlayer.dice === 0);
+  const nameOf=id=>{const p=S.players.find(x=>x.id===id);return p?p.name:'?';};
+
+  // Colonne gauche : Table ronde
+  const leftCol = `<div class="col-left">${renderTable(isHost)}</div>`;
+
+  // Colonne droite : Jeu, dés & actions
+  let rightHtml = '';
+
+  if(S.phase==='lobby'){
+    rightHtml = `<div class="card" style="display:grid;gap:12px">
+      <h3>Salon d’attente</h3>
+      <p class="muted" style="margin:0">Partage le lien d’invitation (2 à 15 personnes). Tu peux basculer entre joueur et spectateur avant le lancement.</p>
+      <input readonly value="${esc(location.origin+'/?room='+S.code)}" onfocus="this.select()" aria-label="Lien d'invitation">
+      <div><p class="muted" style="margin:0 0 6px">Dés par joueur au départ${isHost?' (partie plus courte avec moins de dés)':''}</p>
+        ${isHost?`<div class="dicepick">${[1,2,3,4,5].map(n=>`<button data-act="set_dice" data-n="${n}" class="${S.startDice===n?'on':''}" aria-pressed="${S.startDice===n}">${n}</button>`).join('')}</div>`:`<b>${S.startDice} dé${S.startDice>1?'s':''}</b>`}</div>
+      <button class="btn ghost" data-act="toggle_spectator">${mePlayer && mePlayer.spectator ? '🎲 Passer en joueur' : '👁 Passer en spectateur'}</button>
+      ${isHost?`<button class="btn gold" data-act="start" ${S.players.filter(p=>!p.spectator).length<2?'disabled':''}>Lancer la partie</button>`:'<p class="muted" style="margin:0">En attente du lancement par l’hôte (★)…</p>'}
+    </div>`;
+  } else {
+    // 1. Main du joueur actif
+    if(S.hand.length && S.phase==='playing'){
+      const rollCls = shouldRoll ? 'roll' : '';
+      rightHtml += `<div class="card">
+        <div class="hand-head">
+          <span class="muted">Tes dés (${hideHand?'cachés':'secrets'})</span>
+          <button class="eye-btn" data-act="toggle_eye" title="${hideHand?'Afficher mes dés':'Cacher mes dés'}">
+            ${hideHand ? EYE_OFF : EYE_OPEN}
+          </button>
+        </div>
+        <div class="hand">${hideHand ? Array(S.hand.length).fill(back(52)).join('') : S.hand.map(v=>die(v,rollCls,52)).join('')}</div>
+      </div>`;
+    }
+
+    // 2. Mode spectateur (ou joueur éliminé) avec surbrillance du pari en cours
+    if(isSpecView && S.phase === 'playing'){
+      const alivePlayers = S.players.filter(p => !p.spectator && p.dice > 0 && Array.isArray(p.hand));
+      const matchBid = v => S.bid && (v === S.bid.f || v === 1);
+      const totalMatching = S.bid
+        ? alivePlayers.reduce((sum, p) => sum + p.hand.filter(matchBid).length, 0)
+        : 0;
+
+      rightHtml += `<div class="card">
+        <div class="spec-head">
+          <span class="pal" style="background:#1d5a52">${mePlayer.spectator ? '👁 Mode spectateur' : '💀 Éliminé · Mode spectateur'}</span>
+          ${S.bid ? `<span style="font-size:.84rem;color:var(--gold);font-weight:700">${totalMatching} / ${S.bid.q} sur la table</span>` : ''}
+        </div>
+        <div class="spec-grid">
+          ${alivePlayers.map(p => {
+            const hits = S.bid ? p.hand.filter(matchBid).length : 0;
+            return `<div class="spec-card" style="--c:${p.color}">
+              <div class="spec-top">
+                <span class="spec-nm" style="color:${p.color}">${esc(p.name)}</span>
+                ${S.bid && hits > 0 ? `<span class="spec-cnt">+${hits}</span>` : ''}
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">${p.hand.map(v => {
+                const cls = [shouldRoll ? 'roll' : '', S.bid ? (matchBid(v) ? 'hit' : 'dim') : ''].filter(Boolean).join(' ');
+                return die(v, cls, 34);
+              }).join('')}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }
+
+    // 3. Actions d'enchère (uniquement pour les joueurs en vie)
+    if(S.phase==='playing' && !isSpecView){
+      const dis=myTurn?'':'disabled';
+      rightHtml += `<div class="card actions">
+        <p style="margin:0;text-align:center;font-weight:600">${myTurn?'À toi de jouer !':'Au tour de '+esc(nameOf(S.turn))+'…'}</p>
+        <div class="stepper"><button data-act="qm" ${dis} aria-label="Moins">−</button><b>${sel.q}</b><button data-act="qp" ${dis} aria-label="Plus">+</button></div>
+        <div class="faces">${[2,3,4,5,6].map(f=>`<button class="fb ${sel.f===f?'on':''}" data-act="face" data-f="${f}" ${dis} aria-label="Face ${f}">${die(f,'',34)}</button>`).join('')}</div>
+        <button class="btn gold" data-act="bid" ${myTurn&&okBid(sel.q,sel.f)?'':'disabled'}>Enchérir : ${sel.q} × ${sel.f}</button>
+        <button class="btn red" data-act="parado" ${myTurn&&S.bid?'':'disabled'}>Parado !<small>l’enchère est trop haute</small></button>
+      </div>`;
+    }
+
+    // 4. Écran de révélation (sans "· 5 × 6 (jokers inclus)")
+    if(S.reveal){
+      const R=S.reveal;
+      const hit = v => v===R.bid.f || v===1;
+      const starterPlayer = S.players.find(p => p.id === R.nextStarter);
+      const canNext = R.nextStarter === S.me || (isHost && starterPlayer && !starterPlayer.connected);
+
+      rightHtml += `<div class="card reveal">
+        <div class="reveal-head">
+          <h3>${esc(R.text)}</h3>
+          <div class="reveal-summary">
+            <span>Pari : ${R.bid.q} ×</span> ${die(R.bid.f,'',26)}
+            <span>· Trouvés : <b>${R.count}</b></span>
+          </div>
+        </div>
+        <div class="reveal-grid">
+          ${S.players.filter(p=>(R.hands[p.id]||[]).length).map(p=>{
+            const diceList = R.hands[p.id];
+            const hits = diceList.filter(hit).length;
+            const isLoser = R.loser === p.id;
+            return `<div class="r-card ${isLoser?'loser':''}" style="--c:${p.color}">
+              <div class="r-card-top">
+                <span class="r-name" style="color:${p.color}">${esc(p.name)}${isLoser?' (-1 dé)':''}</span>
+                <span class="r-badge ${hits>0?'ok':''}">${hits} valide${hits>1?'s':''}</span>
+              </div>
+              <div class="r-dice">${diceList.map(v=>die(v,hit(v)?'hit':'dim',38)).join('')}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        ${S.phase==='reveal'?`<div class="reveal-foot">
+          ${canNext
+            ? `<button class="btn gold" data-act="next_round" style="min-width:220px">Manche suivante →</button>`
+            : `<p class="muted" style="margin:0">En attente de <b>${esc(nameOf(R.nextStarter))}</b> pour lancer la manche suivante…</p>`}
+        </div>`:''}
+      </div>`;
+    }
+
+    if(S.phase==='ended'){
+      rightHtml += `<div class="card win"><p style="margin:0" class="muted">Fin de partie</p><h3>🏆 ${esc(nameOf(S.winner))} gagne !</h3>
+        ${isHost?'<button class="btn gold" data-act="restart">Rejouer</button>':'<p class="muted">L’hôte peut relancer une partie.</p>'}</div>`;
+    }
+  }
+
+  const fullBoard = `<div class="split-board">${leftCol}<div class="col-right">${rightHtml}</div></div>`;
+  if(fullBoard !== lastPlay){ $('#viewPlay').innerHTML = fullBoard; lastPlay = fullBoard; }
+
+  const lg = S.log.map(t=>`<p${/^Manche \d+/.test(t)?' class="manche"':''}>${esc(t)}</p>`).join('') || '<p class="muted">Aucun événement.</p>';
+  if(lg !== lastLog){ $('#log').innerHTML = lg; $('#log').scrollTop = 1e6; lastLog = lg; }
+}
+
+// ---------- événements ----------
+$('#viewPlay').addEventListener('click', e=>{
+  const b=e.target.closest('[data-act]'); if(!b||b.disabled||!S) return;
+  const a=b.dataset.act;
+  if(a==='qm') sel.q=Math.max(1,sel.q-1);
+  else if(a==='qp') sel.q=sel.q+1;
+  else if(a==='face') sel.f=+b.dataset.f;
+  else if(a==='toggle_eye') hideHand=!hideHand;
+  else if(a==='toggle_spectator') send({t:'toggle_spectator'});
+  else if(a==='set_dice') send({t:'set_dice',n:+b.dataset.n});
+  else if(a==='bid') send({t:'bid',q:sel.q,f:sel.f});
+  else if(a==='parado') send({t:'parado'});
+  else if(a==='next_round') send({t:'next_round'});
+  else if(a==='start') send({t:'start'});
+  else if(a==='restart') send({t:'restart'});
+  else if(a==='kick'){ const p=S.players.find(x=>x.id==b.dataset.id); if(p&&confirm('Retirer '+p.name+' de la partie ?')) send({t:'kick',id:+b.dataset.id}); }
+  if(['qm','qp','face','toggle_eye'].includes(a)){ lastPlay=''; render(); }
+});
+$('#btnCopy').onclick=()=>{ navigator.clipboard.writeText(location.origin+'/?room='+S.code).then(()=>toast('Lien copié !')).catch(()=>toast('Copie impossible : sélectionne le lien dans le salon.')); };
+$('#btnLeave').onclick=()=>{ if(confirm('Quitter la partie ?')){ leaving=true; localStorage.removeItem('parado'); location.href='/'; } };
+function getName(){ const n=$('#name').value.trim(); if(!n){ toast('Entre un pseudo.'); $('#name').focus(); return null; } myName=n; return n; }
+$('#btnCreate').onclick=()=>{ const n=getName(); if(n) go({t:'create',name:n,spectator:$('#asSpec').checked}); };
+$('#btnJoin').onclick=()=>{ const n=getName(); const c=$('#code').value.trim().toUpperCase(); if(!n) return; if(!c) return toast('Entre le code de la partie.');
+  go({t:'join',code:c,name:n,spectator:$('#asSpec').checked,token:saved&&saved.code===c?saved.token:undefined}); };
+$('#name').addEventListener('keydown',e=>{ if(e.key==='Enter') (urlRoom||$('#code').value?$('#btnJoin'):$('#btnCreate')).click(); });
+
+// ---------- démarrage ----------
+$('#hero').innerHTML=[5,1,3,6,2].map(v=>die(v,'roll',46)).join('');
+if(saved) $('#name').value=saved.name||'';
+if(urlRoom){ $('#code').value=urlRoom; $('#invited').hidden=false; $('#invited').textContent='Tu es invité à la partie '+urlRoom+'. Choisis un pseudo puis rejoins.'; }
+if(saved && (!urlRoom || urlRoom===saved.code)){ myName=saved.name; connect(resume); }
+else showHome();
+</script>
+</body>
+</html>
