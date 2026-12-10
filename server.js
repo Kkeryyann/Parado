@@ -1,4 +1,4 @@
-const express = require('express'), http = require('http'), path = require('path'), crypto = require('crypto'), fs = require('fs');
+const express = require('express'), http = require('http'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
@@ -10,16 +10,20 @@ const COLORS = [
 ];
 
 const app = express();
+const fs = require('fs');
 const pub = path.join(__dirname, 'public');
 const indexFile = [path.join(pub, 'index.html'), path.join(__dirname, 'index.html')].find(f => fs.existsSync(f));
-if (!indexFile) console.error('ERREUR : index.html introuvable (attendu dans public/ ou à côté de server.js)');
+if (!indexFile) console.error('ERREUR : index.html introuvable');
 if (fs.existsSync(pub)) app.use(express.static(pub));
-app.get('/', (_, res) => indexFile ? res.sendFile(indexFile) : res.status(500).send('index.html manquant sur le serveur'));
+const page = (_, res) => indexFile ? res.sendFile(indexFile) : res.status(500).send('index.html manquant sur le serveur');
+app.get(['/', '/index.html'], page);
 app.get('/health', (_, res) => res.send('ok'));
-
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 const rooms = new Map();
+// toute autre URL ramène au jeu au lieu d'un 404 (hors WebSocket)
+app.get('*', (req, res) => req.path === '/ws' ? res.status(426).send('WebSocket uniquement') : res.redirect('/'));
+process.on('uncaughtException', e => console.error('uncaughtException', e));
 
 // ---------- utilitaires ----------
 const rnd = () => 1 + Math.floor(Math.random() * 6);
@@ -85,7 +89,6 @@ function view(r, me) {
     hand: me.hand, reveal: r.reveal, log: r.log,
   };
 }
-
 function broadcast(r) {
   for (const p of r.players) if (p.ws) send(p.ws, view(r, p));
 }
@@ -158,6 +161,7 @@ function handle(ws, m) {
       p = m.token && r.players.find(x => x.token === m.token);
     }
     if (!p) {
+      // Un spectateur peut rejoindre même si la partie a déjà commencé ; un joueur uniquement au salon
       if (r.phase !== 'lobby' && !asSpectator) return err('La partie a déjà commencé (rejoins en spectateur).');
       if (r.players.length >= MAX_PLAYERS) return err(`Salon plein (${MAX_PLAYERS} personnes max).`);
       if (r.players.some(x => x.name.toLowerCase() === name.toLowerCase())) return err('Ce pseudo est déjà pris dans cette partie.');
@@ -191,6 +195,7 @@ function handle(ws, m) {
       p.spectator = !p.spectator;
       p.dice = p.spectator ? 0 : START_DICE;
       log(r, p.spectator ? `${p.name} passe en spectateur.` : `${p.name} rejoint les joueurs.`);
+      // Transférer l'hôte à un joueur actif si possible
       if (p.spectator && isHost) {
         const nextH = r.players.find(x => !x.spectator && x.connected);
         if (nextH) r.hostId = nextH.id;
@@ -256,6 +261,7 @@ function handle(ws, m) {
 }
 
 wss.on('connection', ws => {
+  ws.on('error', e => console.error('ws error', e.message));
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     try { handle(ws, m); } catch (e) { console.error(e); }
