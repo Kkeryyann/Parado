@@ -107,7 +107,7 @@ function newRound(r, starterId) {
 function resolve(r, actor) {
   const b = r.bid, bidder = byId(r, b.by), n = countFace(r, b.f);
   const loser = n < b.q ? bidder : actor;
-  let txt = `PARADO ! ${loser.name} perd un dé`;
+  let txt = `PARANO ! ${loser.name} perd un dé`;
 
   const reveal = {
     actor: actor.id,
@@ -231,7 +231,7 @@ function handle(ws, m) {
       r.turn = nextAlive(r, p.id).id;
       return broadcast(r);
     }
-    case 'parado': {
+    case 'parano': {
       if (r.phase !== 'playing' || r.turn !== p.id || !r.bid || p.spectator) return;
       return resolve(r, p);
     }
@@ -289,4 +289,4 @@ wss.on('connection', ws => {
 setInterval(() => wss.clients.forEach(c => c.ping()), 25000);
 setInterval(() => { for (const [k, r] of rooms) if (Date.now() - r.touched > 3 * 3600e3) rooms.delete(k); }, 600e3);
 
-server.listen(PORT, () => console.log('Parado sur le port ' + PORT));
+server.listen(PORT, () => console.log('Parano sur le port ' + PORT));
