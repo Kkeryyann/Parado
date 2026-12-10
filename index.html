@@ -82,6 +82,9 @@ header.top h2{font-size:1.7rem}
 .info-pop h4{margin:0 0 8px;font-size:.95rem;color:var(--gold);border-bottom:1px solid #ffffff18;padding-bottom:6px}
 .feed{max-height:240px;overflow:auto;font-size:.86rem;display:grid;gap:5px;align-content:start;word-break:break-word}
 .feed p{margin:0}
+.dicepick{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dicepick button{width:40px;height:40px;border-radius:10px;border:2px solid #ffffff30;background:#0004;font-weight:700}
+.dicepick button.on{border-color:var(--gold);background:var(--gold);color:var(--ink)}
 .feed p.manche{color:#fff;background:var(--red,#c8432a);padding:4px 8px;border-radius:6px;font-weight:700;margin-top:6px}
 
 /* LAYOUT CÔTE À CÔTE : TABLE À GAUCHE, JEU & DÉS À DROITE */
@@ -428,7 +431,10 @@ function render(){
     rightHtml = `<div class="card" style="display:grid;gap:12px">
       <h3>Salon d’attente</h3>
       <p class="muted" style="margin:0">Partage le lien d’invitation (2 à 15 personnes). Tu peux basculer entre joueur et spectateur avant le lancement.</p>
-      <input readonly value="${esc(location.origin+'/?room='+S.code)}" onfocus="this.select()" aria-label="Lien d'invitation">
+      <div class="row" style="flex-wrap:wrap"><input readonly style="flex:1;min-width:200px" value="${esc(location.origin+'/?room='+S.code)}" onfocus="this.select()" aria-label="Lien d'invitation">
+        <button class="btn gold" data-act="copy">Copier le lien</button></div>
+      <div><p class="muted" style="margin:0 0 6px">Dés par joueur au départ${isHost?' (partie plus courte avec moins de dés)':''}</p>
+        ${isHost?`<div class="dicepick">${[1,2,3,4,5].map(n=>`<button data-act="set_dice" data-n="${n}" class="${S.startDice===n?'on':''}" aria-pressed="${S.startDice===n}">${n}</button>`).join('')}</div>`:`<b>${S.startDice} dé${S.startDice>1?'s':''}</b>`}</div>
       <button class="btn ghost" data-act="toggle_spectator">${mePlayer && mePlayer.spectator ? '🎲 Passer en joueur' : '👁 Passer en spectateur'}</button>
       ${isHost?`<button class="btn gold" data-act="start" ${S.players.filter(p=>!p.spectator).length<2?'disabled':''}>Lancer la partie</button>`:'<p class="muted" style="margin:0">En attente du lancement par l’hôte (★)…</p>'}
     </div>`;
@@ -549,6 +555,8 @@ $('#viewPlay').addEventListener('click', e=>{
   else if(a==='face') sel.f=+b.dataset.f;
   else if(a==='toggle_eye') hideHand=!hideHand;
   else if(a==='toggle_spectator') send({t:'toggle_spectator'});
+  else if(a==='copy') copyLink();
+  else if(a==='set_dice') send({t:'set_dice',n:+b.dataset.n});
   else if(a==='bid') send({t:'bid',q:sel.q,f:sel.f});
   else if(a==='parado') send({t:'parado'});
   else if(a==='next_round') send({t:'next_round'});
@@ -557,7 +565,8 @@ $('#viewPlay').addEventListener('click', e=>{
   else if(a==='kick'){ const p=S.players.find(x=>x.id==b.dataset.id); if(p&&confirm('Retirer '+p.name+' de la partie ?')) send({t:'kick',id:+b.dataset.id}); }
   if(['qm','qp','face','toggle_eye'].includes(a)){ lastPlay=''; render(); }
 });
-$('#btnCopy').onclick=()=>{ navigator.clipboard.writeText(location.origin+'/?room='+S.code).then(()=>toast('Lien copié !')).catch(()=>toast('Copie impossible : sélectionne le lien dans le salon.')); };
+function copyLink(){ navigator.clipboard.writeText(location.origin+'/?room='+S.code).then(()=>toast('Lien copié !')).catch(()=>toast('Copie impossible : sélectionne le lien dans le salon.')); }
+$('#btnCopy').onclick=copyLink;
 $('#btnLeave').onclick=()=>{ if(confirm('Quitter la partie ?')){ leaving=true; localStorage.removeItem('parado'); location.href='/'; } };
 function getName(){ const n=$('#name').value.trim(); if(!n){ toast('Entre un pseudo.'); $('#name').focus(); return null; } myName=n; return n; }
 $('#btnCreate').onclick=()=>{ const n=getName(); if(n) go({t:'create',name:n,spectator:$('#asSpec').checked}); };
